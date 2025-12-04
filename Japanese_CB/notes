@@ -1,0 +1,11 @@
+1. crawler oeap可以爬取2008年甚至之前的文件，但analysis oeap仅分析2022年April之后的文件
+2. CGMMO仅24、25年有文件，共两份
+3. highlight 2023年之后才有文件
+
+
+检查sept和July等月份排序的问题
+检查命名重复的问题
+检查输入过长需要轮换模型的问题
+检查pdf ocr识别的问题，max retries
+
+

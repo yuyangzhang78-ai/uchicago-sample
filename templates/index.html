@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>央行数据爬取与分析系统</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        .content {
+            padding: 30px;
+        }
+        .bank-selector {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .bank-option {
+            display: inline-block;
+            margin: 0 15px;
+            padding: 15px 30px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .bank-option:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+        .bank-option.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        .bank-option input[type="radio"] {
+            display: none;
+        }
+        .form-section {
+            display: none;
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .form-section.active {
+            display: block;
+        }
+        .form-section h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .form-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #495057;
+        }
+        input[type="date"], input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+            box-sizing: border-box;
+        }
+        input[type="date"]:focus, input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            border: 1px solid #e9ecef;
+        }
+        .checkbox-item input[type="checkbox"] {
+            margin-right: 10px;
+            width: auto;
+        }
+        .btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .progress-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+        .progress-section.show {
+            display: block;
+        }
+        /* 让 Individual 下载区域与上面的表单卡片同等视觉宽度 */
+        #individualZipSection {
+            max-width: 720px; /* 你可以改成 700/740 做微调 */
+            margin: 0 auto;  /* 居中 */
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .status-message {
+            font-size: 16px;
+            color: #495057;
+            margin-bottom: 15px;
+        }
+        .download-section {
+            display: none;
+            margin-top: 20px;
+        }
+        .download-section.show {
+            display: block;
+        }
+        .download-btn {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(23, 162, 184, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>央行数据爬取与分析系统</h1>
+            <p>支持美联储、欧洲央行、日本央行数据采集与分析</p>
+        </div>
+        
+        <div class="content">
+            <form id="crawlerForm">
+                <!-- 央行选择器 -->
+                <!-- 银行选择器：新增 ALL -->
+                <div class="bank-selector">
+                    <label class="bank-option" for="fed">
+                        <input type="radio" id="fed" name="bank_system" value="fed">
+                        美联储 (Federal Reserve)
+                    </label>
+                    <label class="bank-option" for="ecb">
+                        <input type="radio" id="ecb" name="bank_system" value="ecb">
+                        欧洲央行 (ECB)
+                    </label>
+                    <label class="bank-option" for="jcb">
+                        <input type="radio" id="jcb" name="bank_system" value="jcb">
+                        日本央行 (BOJ)
+                    </label>
+                    <label class="bank-option" for="all">
+                        <input type="radio" id="all" name="bank_system" value="all">
+                        全部 (ALL)
+                    </label>
+                </div>
+
+                <!-- 新增：任务类型选择 -->
+                <div class="form-section active" style="display:block; margin-top: 10px;">
+                    <h3>任务类型</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>
+                                <input type="radio" name="operation_type" value="workflow" checked>
+                                全流程（爬取+分析，调用 /run_crawler）
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="radio" name="operation_type" value="crawl">
+                                仅爬取（调用 /crawl）
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="radio" name="operation_type" value="analyze">
+                                仅分析（调用 /analyze）
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 新增：使用自定义日期开关（默认不勾选） + 隐藏字段 -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="useCustomDates">
+                                使用自定义日期（不勾选：按最大日期→今天增量）
+                            </label>
+                        </div>
+                    </div>
+                    <input type="hidden" name="use_provided_dates" value="false">
+                </div>
+                
+                <!-- 美联储表单 -->
+                <div id="fed-form" class="form-section">
+                    <h3>美联储数据配置</h3>
+                    <!-- 新增：数据类型选择 -->
+                    <div class="form-group">
+                        <label>数据类型（可多选）:</label>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="press_releases" checked>
+                                <span>Press Releases</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="economic_projection" checked>
+                                <span>Economic Projections</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="speeches" checked>
+                                <span>Speeches</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="releases_start_date">Press Releases 开始日期:</label>
+                            <input type="date" id="releases_start_date" name="releases_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="releases_end_date">Press Releases 结束日期:</label>
+                            <input type="date" id="releases_end_date" name="releases_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ecop_start_date">Economic Projections 开始日期:</label>
+                            <input type="date" id="ecop_start_date" name="ecop_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="ecop_end_date">Economic Projections 结束日期:</label>
+                            <input type="date" id="ecop_end_date" name="ecop_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="speech_start_date">Speeches 开始日期:</label>
+                            <input type="date" id="speech_start_date" name="speech_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="speech_end_date">Speeches 结束日期:</label>
+                            <input type="date" id="speech_end_date" name="speech_end_date" value="2025-06-20">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="speakers">演讲者 (用逗号分隔):</label>
+                        <input type="text" id="speakers" name="fed_speakers" 
+                               placeholder="例如: Powell, Jefferson, Barr" 
+                               value="{{ ', '.join(fed_speakers) }}">
+                    </div>
+                </div>
+
+                <!-- 欧央行表单 -->
+                <div id="ecb-form" class="form-section">
+                    <h3>欧洲央行数据配置</h3>
+                    <!-- 新增：数据类型选择 -->
+                    <div class="form-group">
+                        <label>数据类型（可多选）:</label>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="mpd" checked>
+                                <span>Monetary Policy Decision (MPD)</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="ces" checked>
+                                <span>Consumer Expectations Survey (CES)</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="spf" checked>
+                                <span>Survey of Professional Forecasters (SPF)</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="safe" checked>
+                                <span>Survey on the Access to Finance of Enterprises (SAFE)</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="speeches" checked>
+                                <span>Speeches</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="mpd_start_date">Monetary Policy Decision 开始日期:</label>
+                            <input type="date" id="mpd_start_date" name="mpd_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="mpd_end_date">Monetary Policy Decision 结束日期:</label>
+                            <input type="date" id="mpd_end_date" name="mpd_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ces_start_date">Consumer Expectations Survey 开始日期:</label>
+                            <input type="date" id="ces_start_date" name="ces_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="ces_end_date">Consumer Expectations Survey 结束日期:</label>
+                            <input type="date" id="ces_end_date" name="ces_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="spf_start_date">Survey of Professional Forecasters 开始日期:</label>
+                            <input type="date" id="spf_start_date" name="spf_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="spf_end_date">Survey of Professional Forecasters 结束日期:</label>
+                            <input type="date" id="spf_end_date" name="spf_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="safe_start_date">Survey on the Access to Finance of Enterprises 开始日期:</label>
+                            <input type="date" id="safe_start_date" name="safe_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="safe_end_date">Survey on the Access to Finance of Enterprises 结束日期:</label>
+                            <input type="date" id="safe_end_date" name="safe_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ecb_speech_start_date">Speeches 开始日期:</label>
+                            <input type="date" id="ecb_speech_start_date" name="speech_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="ecb_speech_end_date">Speeches 结束日期:</label>
+                            <input type="date" id="ecb_speech_end_date" name="speech_end_date" value="2025-06-20">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ecb_speakers">演讲者 (用逗号分隔):</label>
+                        <input type="text" id="ecb_speakers" name="ecb_speakers" 
+                               placeholder="例如: Luis de Guindos, Christine Lagarde, Piero Cipollone" 
+                               value="{{ ', '.join(ecb_speakers) }}">
+                    </div>
+                </div>
+
+                <!-- 日本央行表单 -->
+                <div id="jcb-form" class="form-section">
+                    <h3>日本央行数据配置</h3>
+                    <!-- 新增：数据类型选择（含SOMPM单点） -->
+                    <div class="form-group">
+                        <label>数据类型（可多选）:</label>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="cgmmo" checked>
+                                <span>CGMMO</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="hoeap" checked>
+                                <span>HOEAP</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="oeap" checked>
+                                <span>OEAP</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="sompm" checked>
+                                <span>SOMPM（仅单一日期）</span>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" name="data_types" value="speeches" checked>
+                                <span>Speeches</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 新增：CGMMO 日期范围（静态默认，无 min/max） -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cgmmo_start_date">CGMMO 开始日期:</label>
+                            <input type="date" id="cgmmo_start_date" name="cgmmo_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="cgmmo_end_date">CGMMO 结束日期:</label>
+                            <input type="date" id="cgmmo_end_date" name="cgmmo_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+
+                    <!-- 新增：HOEAP 日期范围（静态默认，无 min/max） -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="hoeap_start_date">HOEAP 开始日期:</label>
+                            <input type="date" id="hoeap_start_date" name="hoeap_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="hoeap_end_date">HOEAP 结束日期:</label>
+                            <input type="date" id="hoeap_end_date" name="hoeap_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+
+                    <!-- 新增：OEAP 日期范围（静态默认，无 min/max） -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="oeap_start_date">OEAP 开始日期:</label>
+                            <input type="date" id="oeap_start_date" name="oeap_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="oeap_end_date">OEAP 结束日期:</label>
+                            <input type="date" id="oeap_end_date" name="oeap_end_date" value="2025-06-30">
+                        </div>
+                    </div>
+
+                    <!-- 保持 SOMPM 单点日期输入（静态默认，无 min/max） -->
+                    <div class="form-group">
+                        <label for="sompm_end_date">Summary of Opinions at the Monetary Policy Meetings 日期:</label>
+                        <input type="date" id="sompm_end_date" name="sompm_end_date" value="2025-06-30">
+                    </div>
+
+                    <!-- 保持 Speeches 日期范围（静态默认，无 min/max） -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="jcb_speech_start_date">Speeches 开始日期:</label>
+                            <input type="date" id="jcb_speech_start_date" name="speech_start_date" value="2025-01-01">
+                        </div>
+                        <div class="form-group">
+                            <label for="jcb_speech_end_date">Speeches 结束日期:</label>
+                            <input type="date" id="jcb_speech_end_date" name="speech_end_date" value="2025-06-20">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn" id="startBtn">开始爬取和分析</button>
+            </form>
+
+            <!-- 进度显示 -->
+            <div id="progressSection" class="progress-section">
+                <h3>任务进度</h3>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="status-message" id="statusMessage">等待开始...</div>
+                
+                <!-- 下载区域 -->
+                <div id="downloadSection" class="download-section">
+                    <h4>下载文件:</h4>
+                    <button class="download-btn" onclick="downloadFile('excel')">下载Excel文件</button>
+                    <button class="download-btn" onclick="downloadFile('word')">下载Word文件</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 央行选择器事件
+        // 银行切换：兼容 ALL（同时激活三家表单）
+        document.querySelectorAll('input[name="bank_system"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+        // 更新选项样式
+        document.querySelectorAll('.bank-option').forEach(option => {
+        option.classList.remove('active');
+        });
+        this.parentElement.classList.add('active');
+        
+        // 显示对应的表单（ALL：三家都激活）
+        document.querySelectorAll('.form-section').forEach(section => {
+        section.classList.remove('active');
+        });
+        if (this.value === 'all') {
+        document.getElementById('fed-form').classList.add('active');
+        document.getElementById('ecb-form').classList.add('active');
+        document.getElementById('jcb-form').classList.add('active');
+        } else {
+        document.getElementById(this.value + '-form').classList.add('active');
+        }
+        
+        // 保持原有日期开关逻辑
+        applyToggleToBankSections();
+        });
+        });
+
+        // 自定义日期开关逻辑
+        const useCustomDatesCheckbox = document.getElementById('useCustomDates');
+
+        function applyToggleToBankSections() {
+            const enabled = useCustomDatesCheckbox.checked;
+            const activeSection = document.querySelector('.form-section.active[id$="-form"]');
+
+            // 先禁用所有银行表单的日期输入
+            document.querySelectorAll('#fed-form input[type="date"], #ecb-form input[type="date"], #jcb-form input[type="date"]')
+                .forEach(el => { el.disabled = true; });
+
+            if (!enabled) {
+                // 未勾选：清空所有日期，触发增量
+                document.querySelectorAll('#fed-form input[type="date"], #ecb-form input[type="date"], #jcb-form input[type="date"]')
+                    .forEach(el => { el.value = ''; });
+            } else if (activeSection) {
+                // 勾选：仅启用当前银行的日期输入
+                activeSection.querySelectorAll('input[type="date"]').forEach(el => { el.disabled = false; });
+            }
+        }
+
+        // 初始应用（默认不勾选→增量）
+        applyToggleToBankSections();
+        // 勾选状态变化时刷新输入状态
+        useCustomDatesCheckbox.addEventListener('change', applyToggleToBankSections);
+
+        // 表单提交
+        document.getElementById('crawlerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const startBtn = document.getElementById('startBtn');
+            const progressSection = document.getElementById('progressSection');
+            startBtn.disabled = true;
+            startBtn.textContent = '任务运行中...';
+            progressSection.classList.add('show');
+            
+            // 根据任务类型选择调用不同后端接口
+            const opRadio = document.querySelector('input[name="operation_type"]:checked');
+            const operation = opRadio ? opRadio.value : 'workflow';
+            let endpoint = '/run_crawler';
+            if (operation === 'crawl') endpoint = '/crawl';
+            if (operation === 'analyze') endpoint = '/analyze';
+
+            // 临时禁用非激活银行的全部输入，避免串扰
+            const nonActiveInputs = document.querySelectorAll(
+                '#fed-form:not(.active) input, #fed-form:not(.active) select, #fed-form:not(.active) textarea,' +
+                '#ecb-form:not(.active) input, #ecb-form:not(.active) select, #ecb-form:not(.active) textarea,' +
+                '#jcb-form:not(.active) input, #jcb-form:not(.active) select, #jcb-form:not(.active) textarea'
+            );
+            nonActiveInputs.forEach(el => el.disabled = true);
+
+            const formData = new FormData(this);
+
+            // 写入 use_provided_dates 标志
+            const useProvided = useCustomDatesCheckbox.checked ? 'true' : 'false';
+            formData.set('use_provided_dates', useProvided);
+
+            // 恢复禁用状态（不影响后续操作）
+            nonActiveInputs.forEach(el => el.disabled = false);
+
+            fetch(endpoint, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('错误: ' + data.error);
+                    startBtn.disabled = false;
+                    startBtn.textContent = '开始爬取和分析';
+                } else {
+                    // 开始轮询任务状态
+                    pollTaskStatus();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('请求失败');
+                startBtn.disabled = false;
+                startBtn.textContent = '开始爬取和分析';
+            });
+        });
+
+        // 轮询任务状态（优化版本 - 30秒间隔）
+        function pollTaskStatus() {
+            fetch('/task_status')
+            .then(response => response.json())
+            .then(data => {
+                const progressFill = document.getElementById('progressFill');
+                const statusMessage = document.getElementById('statusMessage');
+                const downloadSection = document.getElementById('downloadSection');
+                const startBtn = document.getElementById('startBtn');
+                
+                progressFill.style.width = data.progress + '%';
+                statusMessage.textContent = data.message;
+                
+                if (data.running) {
+                    // 任务仍在运行，30秒后继续轮询
+                    console.log(`任务进行中 (${data.progress}%)，30秒后再次检查状态`);
+                    setTimeout(pollTaskStatus, 30000); // 改为30秒
+                } else {
+                    // 任务完成
+                    startBtn.disabled = false;
+                    startBtn.textContent = '开始爬取和分析';
+                    
+                    if (data.progress === 100 && Object.keys(data.output_files).length > 0) {
+                        downloadSection.classList.add('show');
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error polling status:', error);
+                // 错误时60秒后重试（也相应延长）
+                setTimeout(pollTaskStatus, 60000);
+            });
+        }
+
+        // 下载文件
+        function downloadFile(fileType) {
+            window.location.href = '/download/' + fileType;
+        }
+        function buildIndividualZipUrl() {
+            const bank = document.getElementById('zip_bank')?.value || '';
+            const year = (document.getElementById('zip_year')?.value || '').trim();
+            const month = (document.getElementById('zip_month')?.value || '').trim();
+
+            // 新增：读取 data_types 与 filenames
+            // 支持逗号分隔（自动去掉空格与全角逗号）
+            const dataTypesRaw = (document.getElementById('zip_data_types')?.value || '').replace(/，/g, ',').trim();
+            const filenamesRaw = (document.getElementById('zip_filenames')?.value || '').replace(/，/g, ',').trim();
+
+            const params = new URLSearchParams();
+            if (bank) params.set('bank', bank);
+            if (year) params.set('year', year);
+            if (month) params.set('month', month);
+
+            if (dataTypesRaw) params.set('data_types', dataTypesRaw);
+            if (filenamesRaw) params.set('filenames', filenamesRaw);
+
+            const qs = params.toString();
+            // 改用新的过滤接口
+            return '/api/individual-analysis/download' + (qs ? ('?' + qs) : '');
+        }
+
+        function downloadIndividualZip() {
+            const url = buildIndividualZipUrl();
+            window.location.href = url;
+        }
+    </script>
+</body>
+</html>
+
+<!-- 在“Individual Analysis 打包下载”区域新增两个输入框 -->
+<div id="individualZipSection" class="progress-section show" style="margin-top:20px;">
+    <h3>Individual Analysis 打包下载</h3>
+    <div class="form-row">
+        <div class="form-group">
+            <label for="zip_bank">央行（可选）</label>
+            <select id="zip_bank">
+                <option value="">全部</option>
+                <option value="fed">Fed (FED)</option>
+                <option value="ecb">欧洲央行 (ECB)</option>
+                <option value="jcb">日本央行 (JCB)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="zip_year">年份（可选）</label>
+            <input type="number" id="zip_year" min="1900" max="2100" placeholder="例如 2025">
+        </div>
+        <div class="form-group">
+            <label for="zip_month">月份（可选）</label>
+            <input type="number" id="zip_month" min="1" max="12" placeholder="1-12">
+        </div>
+    </div>
+    <!-- 新增：两个参数输入 -->
+    <div class="form-row">
+        <div class="form-group" style="flex:1;">
+            <label for="zip_data_types">数据类型（可选，逗号分隔）</label>
+            <input type="text" id="zip_data_types" placeholder="fed: press_release,ecop,speech；jcb/ecb: speech">
+        </div>
+        <div class="form-group" style="flex:1;">
+            <label for="zip_filenames">文件名（可选，逗号分隔）</label>
+            <input type="text" id="zip_filenames" placeholder="例如：2024-12-11_press_release,2024-10-03_Powell_speech">
+        </div>
+    </div>
+    <button class="download-btn" onclick="downloadIndividualZip()">下载 ZIP</button>
+</div>
